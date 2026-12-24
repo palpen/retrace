@@ -1,0 +1,17 @@
+.build/
+.swiftpm/
+.DS_Store
+Vendor/
+dist/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.db*
+*.sqlite*
+*.jsonl
+*.log
+*.env
+*.key
+*.pem
+private/
+*.xcresult

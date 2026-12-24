@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+if [ -z "${DEVELOPER_DIR:-}" ] && [ -x /Library/Developer/CommandLineTools/usr/bin/swift ]; then
+    export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+fi
+export CLANG_MODULE_CACHE_PATH="$PWD/.build/module-cache"
+export SWIFTPM_MODULECACHE_OVERRIDE="$CLANG_MODULE_CACHE_PATH"
+plugins="${DEVELOPER_DIR:-}/usr/lib/swift/host/plugins/testing"
+if [ "$1" = test ] && [ -d "$plugins" ]; then
+    set -- "$@" -Xswiftc -plugin-path -Xswiftc "$plugins"
+fi
+exec swift "$@" --manifest-cache local

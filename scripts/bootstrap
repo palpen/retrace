@@ -1,0 +1,23 @@
+#!/bin/sh
+# Only the build needs this download. The running app never invokes the script.
+set -eu
+cd "$(dirname "$0")/.."
+version=4.22.0
+hash=6f9bb444b0044ef5d05dd4fdcc85c0b4d4b5ce4ed938d7b6684c6b23fd4d960a
+url="https://github.com/sqlcipher/SQLCipher.swift/releases/download/$version/SQLCipher.xcframework.zip"
+mkdir -p Vendor
+work=$(mktemp -d Vendor/.bootstrap.XXXXXXXX)
+trap 'rm -rf "$work"' EXIT
+if [ -n "${SQLCIPHER_ARCHIVE:-}" ]; then
+    cp "$SQLCIPHER_ARCHIVE" "$work/framework.zip"
+else
+    curl --fail --location --proto '=https' --retry 2 --output "$work/framework.zip" "$url"
+fi
+printf '%s  %s\n' "$hash" "$work/framework.zip" | shasum -a 256 --check
+ditto -x -k "$work/framework.zip" "$work"
+test -f "$work/SQLCipher.xcframework/Info.plist"
+if [ -e Vendor/SQLCipher.xcframework ]; then
+    mv Vendor/SQLCipher.xcframework "$work/previous"
+fi
+mv "$work/SQLCipher.xcframework" Vendor/
+printf 'Installed SQLCipher %s\n' "$version"

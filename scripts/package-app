@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+if [ ! -f Vendor/SQLCipher.xcframework/Info.plist ]; then
+    scripts/bootstrap
+fi
+scripts/swift build -c release --product Retrace "$@"
+mkdir -p dist
+stage=$(mktemp -d dist/.app.XXXXXXXX)
+trap 'rm -rf "$stage"' EXIT
+app="$stage/Retrace.app"
+contents="$app/Contents"
+mkdir -p "$contents/MacOS" "$contents/Resources" "$contents/Frameworks"
+cp .build/release/Retrace "$contents/MacOS/"
+cp Resources/Info.plist "$contents/"
+cp Resources/Retrace.icns Resources/SQLCipher-LICENSE.txt "$contents/Resources/"
+framework="$contents/Frameworks/SQLCipher.framework"
+ditto --norsrc .build/release/SQLCipher.framework "$framework"
+# Hardened runtime library validation requires a shared team ID. Ad hoc
+# local builds have no team. A developer identity enables hardened signing.
+identity="${SIGN_IDENTITY:--}"
+codesign --force --sign "$identity" --timestamp=none "$framework"
+if [ "$identity" = - ]; then
+    codesign --force --sign - --timestamp=none --entitlements Resources/Retrace.entitlements "$app"
+else
+    codesign --force --sign "$identity" --options runtime --entitlements Resources/Retrace.entitlements "$app"
+fi
+codesign --verify --deep --strict "$app"
+if [ -e dist/Retrace.app ]; then mv dist/Retrace.app "$stage/previous.app"; fi
+mv "$app" dist/
+echo 'Built dist/Retrace.app'
